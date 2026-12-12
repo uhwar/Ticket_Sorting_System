@@ -21,3 +21,22 @@ def list_tickets():
     db = get_db()
     row = db.execute("SELECT * FROM tickets").fetchall()
     return jsonify([dict(row) for row in rows])
+
+@app.route("/tickets", methods=["POST"])
+def create_tickets():
+    db = get_db()
+    data = request.get_json(silent=True)
+    cur = db.cursor()
+    new_id = cur.lastrowid
+    db.execute(
+        """
+        INSERT INTO tickets (title, priority) VALUES ( ?, ?, ?, ?, ? );
+        """, (new_id, data["author"], data["description"], data["entry_date"], data["status"],)
+    )
+    db.commit()
+    row = db.execute(
+        """
+        SELECT * FROM tickets WHERE id = ?;
+        """, (new_id,)
+    ).fetchone()
+    return jsonify(dict(row)), 201
