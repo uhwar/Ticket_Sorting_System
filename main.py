@@ -1,6 +1,8 @@
 import flask, g, request
 import sqlite3
 
+from flask import jsonify
+
 app = Flask(__name__)
 DB_PATH = "tickets.db"
 
@@ -26,6 +28,8 @@ def list_tickets():
 def create_tickets():
     db = get_db()
     data = request.get_json(silent=True)
+    if not data:
+        return jsonify({"Error": "Malformed Request"}), 404
     cur = db.cursor()
     new_id = cur.lastrowid
     db.execute(
@@ -36,7 +40,32 @@ def create_tickets():
     db.commit()
     row = db.execute(
         """
-        SELECT * FROM tickets WHERE id = ?;
+        SELECT * FROM tickets WHERE id = ?;\n"
         """, (new_id,)
     ).fetchone()
     return jsonify(dict(row)), 201
+
+
+@app.route("/tickets", methods=["PUT"])
+def modify_ticket():
+    db = get_db()
+    data = request.get_json(silent=True)
+    if not data:
+        return jsonify({"Error": "Malformed Request"}), 400
+    ticket_id = data.get("id")
+    description = data.get("description")
+    status = data.get("status")
+    db.execute(
+        """
+        UPDATE tickets SET description = ?, status = ?  WHERE id = ?;
+        """, (description, status, ticket_id,)
+    )
+    db.commit()
+    row = db.execute("""
+        SELECT * FROM tickets WHERE id = ?;
+        """, (ticket_id,)
+        ).fetchone()
+    if row is None:
+        return jsonify({"Error": "Row not found"}), 400
+    return jsonify(dict(row)), 200
+
