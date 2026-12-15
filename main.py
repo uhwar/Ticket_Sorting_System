@@ -24,6 +24,14 @@ def list_tickets():
     row = db.execute("SELECT * FROM tickets").fetchall()
     return jsonify([dict(row) for row in rows])
 
+@app.route("/tickets_by_date")
+def sort_by_date():
+    db = get_db()
+    rows = db.execute("SELECT * FROM tickets ORDER BY entry_date DESC").fetchall()
+    if not rows:
+        return jsonify({"Error": "No rows were found"}), 404
+    return jsonify([dict(row) for row in rows]), 200
+
 @app.route("/tickets", methods=["POST"])
 def create_tickets():
     db = get_db()
@@ -68,4 +76,3 @@ def modify_ticket():
     if row is None:
         return jsonify({"Error": "Row not found"}), 400
     return jsonify(dict(row)), 200
-
