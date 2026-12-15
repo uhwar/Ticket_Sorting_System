@@ -22,7 +22,17 @@ def close_db(exception):
 def list_tickets():
     db = get_db()
     row = db.execute("SELECT * FROM tickets").fetchall()
-    return jsonify([dict(row) for row in rows])
+    return jsonify({[dict(row) for row in rows]})
+
+@app.route("/open_tickets")
+def open_tickets():
+    db = get_db()
+    rows = db.execute(
+        """
+        SELECT * FROM tickets WHERE status = 'open';
+        """
+    ).fetchall()
+    return jsonify([dict(row) for row in rows]), 200
 
 @app.route("/tickets_by_date")
 def sort_by_date():
